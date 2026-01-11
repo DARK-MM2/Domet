@@ -1,0 +1,150 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Create the full-screen loading ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AdoptMeLoadingScreen"
+screenGui.IgnoreGuiInset = true
+screenGui.ResetOnSpawn = false
+screenGui.DisplayOrder = 100 -- High priority to appear on top
+screenGui.Parent = playerGui
+
+-- Main full-screen frame with blue gradient background like Adopt Me
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+mainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+mainFrame.Size = UDim2.new(1, 0, 1, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(0, 162, 255) -- Adopt Me blue
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+
+-- Gradient for depth (blue to lighter cyan)
+local uiGradient = Instance.new("UIGradient")
+uiGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 162, 255)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(135, 206, 250))
+})
+uiGradient.Rotation = 45 -- Diagonal gradient
+uiGradient.Parent = mainFrame
+
+-- Adopt Me Logo (text styled to match pink bubbly logo)
+local logoText = Instance.new("TextLabel")
+logoText.Name = "Logo"
+logoText.Size = UDim2.new(0.7, 0, 0.15, 0)
+logoText.Position = UDim2.new(0.15, 0, 0.1, 0)
+logoText.BackgroundTransparency = 1
+logoText.Text = "ADOPT ME!"
+logoText.TextColor3 = Color3.fromRGB(255, 105, 180) -- Hot pink
+logoText.TextScaled = true
+logoText.Font = Enum.Font.FredokaOne -- Cute, bubbly font similar to Adopt Me
+logoText.Parent = mainFrame
+
+-- Loading text with animating dots
+local loadingText = Instance.new("TextLabel")
+loadingText.Name = "LoadingText"
+loadingText.Size = UDim2.new(0.8, 0, 0.08, 0)
+loadingText.Position = UDim2.new(0.1, 0, 0.65, 0)
+loadingText.BackgroundTransparency = 1
+loadingText.Text = "Loading"
+loadingText.TextColor3 = Color3.new(1, 1, 1) -- White
+loadingText.TextScaled = true
+loadingText.Font = Enum.Font.SourceSansBold
+loadingText.Parent = mainFrame
+
+-- Animate loading dots
+spawn(function()
+    while loadingText.Parent do
+        loadingText.Text = "Loading"
+        wait(0.3)
+        loadingText.Text = "Loading."
+        wait(0.3)
+        loadingText.Text = "Loading.."
+        wait(0.3)
+        loadingText.Text = "Loading..."
+        wait(0.3)
+    end
+end)
+
+-- Spinner (rotating circle like in Adopt Me "Loading Save")
+local spinner = Instance.new("Frame")
+spinner.Name = "Spinner"
+spinner.Size = UDim2.new(0, 60, 0, 60)
+spinner.Position = UDim2.new(0.5, -30, 0.55, 0)
+spinner.BackgroundColor3 = Color3.new(1, 1, 1)
+spinner.BackgroundTransparency = 0.2
+spinner.BorderSizePixel = 0
+spinner.Parent = mainFrame
+
+local spinnerCorner = Instance.new("UICorner")
+spinnerCorner.CornerRadius = UDim.new(0.5, 0) -- Full circle
+spinnerCorner.Parent = spinner
+
+-- Continuous rotation tween for spinner
+local spinTweenInfo = TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1)
+local spinTween = TweenService:Create(spinner, spinTweenInfo, {Rotation = 360})
+spinTween:Play()
+
+-- Progress bar background
+local progBg = Instance.new("Frame")
+progBg.Name = "ProgressBg"
+progBg.Size = UDim2.new(0.6, 0, 0.025, 0)
+progBg.Position = UDim2.new(0.2, 0, 0.78, 0)
+progBg.BackgroundColor3 = Color3.new(1, 1, 1)
+progBg.BackgroundTransparency = 0.3
+progBg.BorderSizePixel = 0
+progBg.Parent = mainFrame
+
+local progBgCorner = Instance.new("UICorner")
+progBgCorner.CornerRadius = UDim.new(0, 12)
+progBgCorner.Parent = progBg
+
+-- Progress bar fill
+local progBar = Instance.new("Frame")
+progBar.Name = "ProgressBar"
+progBar.Size = UDim2.new(0, 0, 1, 0)
+progBar.Position = UDim2.new(0, 0, 0, 0)
+progBar.BackgroundColor3 = Color3.fromRGB(255, 182, 193) -- Light pink
+progBar.BorderSizePixel = 0
+progBar.Parent = progBg
+
+local progCorner = Instance.new("UICorner")
+progCorner.CornerRadius = UDim.new(0, 12)
+progCorner.Parent = progBar
+
+-- 3-minute progress tween (180 seconds)
+local loadTweenInfo = TweenInfo.new(180, Enum.EasingStyle.Linear)
+local loadTween = TweenService:Create(progBar, loadTweenInfo, {Size = UDim2.new(1, 0, 1, 0)})
+
+loadTween:Play()
+
+-- After loading completes, fade out and destroy
+loadTween.Completed:Connect(function()
+    wait(2) -- Brief pause at 100%
+    
+    -- Fade out tween for smooth exit
+    local fadeInfo = TweenInfo.new(1.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local fadeProps = {
+        BackgroundTransparency = 1
+    }
+    
+    -- Fade main frame
+    TweenService:Create(mainFrame, fadeInfo, fadeProps):Play()
+    -- Fade logo
+    TweenService:Create(logoText, fadeInfo, {TextTransparency = 1}):Play()
+    -- Fade loading text
+    TweenService:Create(loadingText, fadeInfo, {TextTransparency = 1}):Play()
+    -- Fade progress
+    TweenService:Create(progBg, fadeInfo, {BackgroundTransparency = 1}):Play()
+    TweenService:Create(progBar, fadeInfo, {BackgroundTransparency = 1}):Play()
+    -- Fade spinner
+    TweenService:Create(spinner, fadeInfo, {BackgroundTransparency = 1}):Play()
+    
+    -- Destroy after fade
+    fadeInfo.Time = 1.5
+    game:GetService("Debris"):Wait(fadeInfo.Time)
+    screenGui:Destroy()
+end)
